@@ -25,6 +25,7 @@ from math import sin
 from math import pi
 from math import atan
 
+
 class IBalancingBot:
     """ A class to simulate the behavior of a self balancing robot
         The mathematical model is from the article : 
@@ -82,10 +83,11 @@ class IBalancingBot:
         self.Ix = 0.1935  # kg.m^2  Moment of inertia of body x-axis
         self.Iz = 0.3379  # kg.m^2  Moment of inertia of body z-axis
         self.Iy = 0.3379  # kg.m^2  Moment of inertia of body y-axis : NOT A VALUE FROM THE PAPER
-        self.Ia = 0.1229  # kg.m^2  Moment of inertia of wheel according to center
-        self.g = 9.81     # m/s^2   Acceleration due to gravity  
+        self.Iwx = 0.1229  # kg.m^2  Moment of inertia of wheel according to center
+        self.Iwz = 0.1000  # kg.m^2  Moment of inertia of wheel according to the Z-axis
+        self.g = 9.81     # m/s^2   Acceleration due to gravity
 
-        self.phi = 2*pi/180  # the pendulum is initially unstable 
+        self.phi = 2*pi/180  # the pendulum is initially unstable
         self.phip = 0
 
         self.x = 0
@@ -118,58 +120,75 @@ class IBalancingBot:
 
         tau1 = F[0]
         tau2 = F[1]
-        
+
         # to ease the reading
         Mb = self.Mb
         Mw = self.Mw
-        d  = self.d
-        R  = self.R
-        L  = self.L
+        d = self.d
+        R = self.R
+        L = self.L
         Ix = self.Ix
         Iz = self.Iz
         Iy = self.Iy
-        Ia = self.Ia
-        g  = self.g
+        Iwx = self.Iwx
+        Iwz = self.Iwz
+        g = self.g
 
         R2 = R**2
         d2 = d**2
 
-        # computation of phipp
-        den_phipp = ((R*Mb*d*sin(phi))**2)+((Mb+2*Mw)*(R2)+2*Ia)*Ix+2*Mb*d2*(Mw*R2+Ia)
+        # # computation of phipp
+        # den_phipp = 4*Iwx*Iy + 4*Iwx*Mb*d**2 + 2*Iy*Mb*R**2 + 4*Iy*Mw*R**2 - 2 * \
+        #     Mb**2*R**2*d**2*cos(phi)**2 + 2*Mb**2*R**2*d**2 + 4*Mb*Mw*R**2*d**2
+        # phipp = (2*Iwx*Ix*psip**2*sin(2*phi) - 2*Iwx*Iz*psip**2*sin(2*phi) + 4*Iwx*Mb*d*g*sin(phi) - 4*Iwx*tau1 - 4*Iwx*tau2 + Ix*Mb*R**2*psip**2*sin(2*phi) + 2*Ix*Mw*R**2*psip**2*sin(2*phi) - Iz*Mb*R**2*psip**2*sin(2*phi) - 2*Iz*Mw*R**2*psip**2 *
+        #          sin(2*phi) - 2*Mb**2*R**2*d**2*phip**2*sin(phi)*cos(phi) + 2*Mb**2*R**2*d*g*sin(phi) + 4*Mb*Mw*R**2*d*g*sin(phi) - 2*Mb*R**2*tau1 - 2*Mb*R**2*tau2 - 2*Mb*R*d*tau1*cos(phi) - 2*Mb*R*d*tau2*cos(phi) - 4*Mw*R**2*tau1 - 4*Mw*R**2*tau2) / den_phipp
 
-        phipp = ((Mb*d2+Iy-Iz)*(Mb*R2+2*Mw*R2+2*Ia)*sin(phi)*cos(phi))*(psip**2)/den_phipp \
-                - (Mb**2)*d2*R2*sin(phi)*cos(phi)*(phip**2)/den_phipp \
-                + (Mb*R2+2*Mw*R2+2*Ia)*Mb*g*d*sin(phi)/den_phipp \
-                - ((Mb*R2+2*Mw*R2+2*Ia)+Mb*d*R*cos(phi))*(tau1+tau2)/den_phipp
-                
-        # computation of xpp
-        den_xpp = (Mb*d2+Ix)*(Mb*R2+2*Mw*R2+2*Ia)-((Mb*d*R*cos(phi))**2)
+        # # computation of xpp
+        # den_xpp = 4*Iwx*Iy + 4*Iwx*Mb*d**2 + 2*Iy*Mb*R**2 + 4*Iy*Mw*R**2 - 2 * \
+        #     Mb**2*R**2*d**2*cos(phi)**2 + 2*Mb**2*R**2*d**2 + 4*Mb*Mw*R**2*d**2
+        # xpp = (-2*Iwx*Ix*R*psip**2*sin(2*phi) + 2*Iwx*Iz*R*psip**2*sin(2*phi) - 4*Iwx*Mb*R*d*g*sin(phi) + 4*Iwx*R*tau1 + 4*Iwx*R*tau2 - Ix*Mb*R**3*psip**2*sin(2*phi) - Ix*Mb*R**2*d*psip**2*sin(2*phi)*cos(phi) - 2*Ix*Mw*R**3*psip**2*sin(2*phi) + 2*Iy*Mb*R**2*d*phip**2*sin(phi) + 2*Iy*R*tau1 + 2*Iy*R*tau2 + Iz*Mb*R**3*psip**2*sin(2*phi) + Iz*Mb*R**2*d*psip**2*sin(2*phi)*cos(phi) + 2*Iz *
+        #        Mw*R**3*psip**2*sin(2*phi) + 2*Mb**2*R**3*d**2*phip**2*sin(phi)*cos(phi) - 2*Mb**2*R**3*d*g*sin(phi) + 2*Mb**2*R**2*d**3*phip**2*sin(phi) - 2*Mb**2*R**2*d**2*g*sin(phi)*cos(phi) - 4*Mb*Mw*R**3*d*g*sin(phi) + 2*Mb*R**3*tau1 + 2*Mb*R**3*tau2 + 4*Mb*R**2*d*tau1*cos(phi) + 4*Mb*R**2*d*tau2*cos(phi) + 2*Mb*R*d**2*tau1 + 2*Mb*R*d**2*tau2 + 4*Mw*R**3*tau1 + 4*Mw*R**3*tau2) / den_xpp
 
-        xpp = (Mb*d*R*cos(phi)*(Mb*d2+Iy-Iz)*sin(phi)*cos(phi)*(psip**2))/den_xpp \
-              - ((Mb**2)*d2*g*R2*sin(phi)*cos(phi))/den_xpp \
-              + (R2*(Mb*d2+Ix)*Mb*d*sin(phi)*(phip**2))/den_xpp \
-              + (R*(Mb*d2+Ix+Mb*d*R*cos(phi))*(tau1+tau2))/den_xpp
-        # computation of psipp
-        den_psipp = 2*(Mw+Ia/R2)*(L**2)+Iy*(sin(phi)**2)+Iz*(cos(phi)**2)+Mb*d2*sin(phi)
+        # # computation of psipp
+        # den_psipp = 4*Iwx*L**2*R + 8*Iwz*R**3 + 8*Ix*R**3 * \
+        #     sin(phi)**2 + 8*Iz*R**3*cos(phi)**2 + 4*L**2*Mw*R**3
+        # psipp = (Iwx*L**2*psip**2*tau1 - Iwx*L**2*psip**2*tau2 + 4*Iwx*R**2*phip**2*tau1 - 4*Iwx*R**2*phip**2*tau2 + 8*Iwx*R*phip*tau1*xp - 8*Iwx*R*phip*tau2*xp + 4*Iwx*tau1*xp**2 - 4*Iwx*tau2*xp**2 + 2*Iwz*R**2*psip**2*tau1 - 2*Iwz*R**2*psip**2*tau2 - 8*Ix*R**3*phip*psip*sin(2*phi) + 2*Ix*R**2*psip**2*tau1*sin(phi)**2 - 2*Ix*R**2*psip**2*tau2*sin(phi)**2 + 2*Iy*R**2*phip**2*tau1 - 2*Iy*R**2*phip**2*tau2 + 8*Iz*R**3*phip*psip*sin(2*phi) + 2*Iz*R**2*psip**2*tau1*cos(phi)**2 - 2*Iz*R**2*psip**2*tau2*cos(phi)**2 + L**2*Mw*R**2*psip**2*tau1 - L**2*Mw*R**2*psip**2*tau2 +
+        #          2*Mb*R**4*phip**2*tau1 - 2*Mb*R**4*phip**2*tau2 + 4*Mb*R**3*d*phip**2*tau1*cos(phi) - 4*Mb*R**3*d*phip**2*tau2*cos(phi) + 4*Mb*R**3*phip*tau1*xp - 4*Mb*R**3*phip*tau2*xp + 2*Mb*R**2*d**2*phip**2*tau1 - 2*Mb*R**2*d**2*phip**2*tau2 - 4*Mb*R**2*d*g*tau1*cos(phi) + 4*Mb*R**2*d*g*tau2*cos(phi) + 4*Mb*R**2*d*phip*tau1*xp*cos(phi) - 4*Mb*R**2*d*phip*tau2*xp*cos(phi) + 2*Mb*R**2*tau1*xp**2 - 2*Mb*R**2*tau2*xp**2 + 4*Mw*R**4*phip**2*tau1 - 4*Mw*R**4*phip**2*tau2 + 8*Mw*R**3*phip*tau1*xp - 8*Mw*R**3*phip*tau2*xp + 4*Mw*R**2*tau1*xp**2 - 4*Mw*R**2*tau2*xp**2) / den_psipp
 
-        psipp = (L*(tau1-tau2))/(R*den_psipp) \
-                - (2*(Mb*d2+Iy-Iz)*sin(phi)*cos(phi)*psip*phip)/den_psipp
+        omega_L_target = F[0]
+        omega_R_target = F[1]
+        xp_target = R * ((omega_R_target + omega_L_target) / 2.0 + phip)
+        psip_target = R * (omega_R_target - omega_L_target) / L
+
+        xpp_in = (xp_target - xp) / deltat
+        psipp_in = (psip_target - psip) / deltat
+
+        den_phipp = 4*Iwx*R + 2*Iy*R + 2*Mb*R**3 + 4 * \
+            Mb*R**2*d*cos(phi) + 2*Mb*R*d**2 + 4*Mw*R**3
+        phipp = (-4*Iwx*xpp_in + Ix*R*psip**2*sin(2*phi) - Iz*R*psip**2*sin(2*phi) + 2*Mb*R**2*d*phip**2*sin(phi) -
+                 2*Mb*R**2*xpp_in + 2*Mb*R*d*g*sin(phi) - 2*Mb*R*d*xpp_in*cos(phi) - 4*Mw*R**2*xpp_in) / den_phipp
+
+        xpp = xpp_in
+        psipp = psipp_in
 
         return phip*deltat, phipp*deltat, xp*deltat, xpp*deltat, psip*deltat, psipp*deltat
-
 
     def runge_kutta(self, deltat, F):
         """ Function that call the f() function defined above, and uses a 
             runge-kutta approach to deal with the differential equations
         """
         k1phip, k1phipp, k1xp, k1xpp, k1psip, k1psipp = \
-            self.f(self.phi, self.phip, self.x, self.xp, self.psi, self.psip, deltat, F)
+            self.f(self.phi, self.phip, self.x, self.xp,
+                   self.psi, self.psip, deltat, F)
         k2phip, k2phipp, k2xp, k2xpp, k2psip, k2psipp = \
-            self.f(self.phi + k1phip/2, self.phip + k1phipp/2, self.x + k1xp/2, self.xp + k1xpp/2, self.psi + k1psip/2, self.psip + k1psipp/2, deltat, F)
+            self.f(self.phi + k1phip/2, self.phip + k1phipp/2, self.x + k1xp/2,
+                   self.xp + k1xpp/2, self.psi + k1psip/2, self.psip + k1psipp/2, deltat, F)
         k3phip, k3phipp, k3xp, k3xpp, k3psip, k3psipp = \
-            self.f(self.phi + k2phip/2, self.phip + k2phipp/2, self.x + k2xp/2, self.xp + k2xpp/2, self.psi + k2psip/2, self.psip + k2psipp/2, deltat, F)
+            self.f(self.phi + k2phip/2, self.phip + k2phipp/2, self.x + k2xp/2,
+                   self.xp + k2xpp/2, self.psi + k2psip/2, self.psip + k2psipp/2, deltat, F)
         k4phip, k4phipp, k4xp, k4xpp, k4psip, k4psipp = \
-            self.f(self.phi + k3phip, self.phip + k3phipp, self.x + k3xp, self.xp + k3xpp, self.psi + k3psip, self.psip + k3psipp, deltat, F)
+            self.f(self.phi + k3phip, self.phip + k3phipp, self.x + k3xp,
+                   self.xp + k3xpp, self.psi + k3psip, self.psip + k3psipp, deltat, F)
 
         self.phi = self.phi + 1/6.0*(k1phip+2*k2phip+2*k3phip+k4phip)
         self.phip = self.phip + 1/6.0*(k1phipp+2*k2phipp+2*k3phipp+k4phipp)
@@ -192,9 +211,7 @@ class IBalancingBot:
             self.phip = 0
             self.xp = 0
 
-
     def dynamics(self, deltat, F):
         """ Function to provide an interface between the model and the display
         """
         self.runge_kutta(deltat, F)
-
